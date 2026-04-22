@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// O usuário pediu PostgreSQL, mas para rodar no ambiente de preview do AI Studio agora usamos SQLite. 
+// Para usar o Postgres basta trocar o provider abaixo para "postgresql" e configurar a variavel no .env
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String?
+  passwordHash  String?
+  phone         String?
+  document      String?  // CPF ou CNPJ
+  image         String?  // Foto de perfil
+  role          String   @default("CLIENT") // "CLIENT" ou "BARBER"
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  businesses Business[]
+  bookings   Booking[]
+}
+
+model Business {
+  id          String   @id @default(cuid())
+  ownerId     String
+  name        String
+  slug        String   @unique
+  description String?
+  address     String?
+  lat         Float?   // Google Maps Latitude
+  lng         Float?   // Google Maps Longitude
+  logoUrl     String?  // Upload de logo
+  coverUrl    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  owner       User      @relation(fields: [ownerId], references: [id])
+  services    Service[]
+  bookings    Booking[]
+}
+
+model Service {
+  id         String   @id @default(cuid())
+  businessId String
+  name       String
+  price      Float
+  duration   Int      // in minutes
+  imageUrl   String?
+  isCombo    Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  business   Business  @relation(fields: [businessId], references: [id])
+  bookings   Booking[]
+}
+
+model Booking {
+  id         String   @id @default(cuid())
+  clientId   String
+  businessId String
+  serviceId  String
+  startTime  DateTime
+  endTime    DateTime
+  status     String   @default("CONFIRMED") // "CONFIRMED", "CANCELLED", "COMPLETED"
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  client     User     @relation(fields: [clientId], references: [id])
+  business   Business @relation(fields: [businessId], references: [id])
+  service    Service  @relation(fields: [serviceId], references: [id])
+}
